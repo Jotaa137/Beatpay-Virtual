@@ -176,3 +176,88 @@ git push -u origin main
 - `docs/FLUJO-sistema-pago.md` — flujos + tabla de errores.
 - `docs/DJANGO-instalacion.md` — uso diario y otro PC.
 - `docs/FASE3-django.md` — rutas, mock JSON, DTL y GitHub.
+- `docs/AUDITORIA_PROYECTO.md` — auditoría completa (Evaluación 4, Etapa 1).
+- `docs/PROGRESO_IMPLEMENTACION.md` — progreso de implementación (Evaluación 4).
+
+## Evaluación 4 — API REST, JWT e Integración con Transporte
+
+### Nuevas dependencias
+- `djangorestframework==3.18.0` — API REST
+- `djangorestframework-simplejwt==5.5.1` — Autenticación JWT
+- `django-cors-headers==4.9.0` — CORS para React
+- `requests==2.34.2` — Cliente HTTP para Transporte
+- `python-decouple==3.8` — Variables de entorno
+
+### API interna (`/api/v0/`) — Para el frontend React
+Todos los endpoints requieren autenticación JWT (Bearer token), excepto login.
+
+| Método | Endpoint | Descripción |
+|--------|----------|-------------|
+| POST | `/api/v0/auth/login/` | Iniciar sesión |
+| POST | `/api/v0/auth/refresh/` | Renovar token (logout) |
+| GET | `/api/v0/auth/me/` | Usuario autenticado |
+| GET | `/api/v0/cuentas/` | Listar cuentas |
+| POST | `/api/v0/cuentas/crear/` | Crear cuenta |
+| GET | `/api/v0/cuentas/<id>/` | Detalle cuenta |
+| PATCH | `/api/v0/cuentas/<id>/actualizar/` | Actualizar cuenta |
+| GET | `/api/v0/cuentas/<id>/saldo/` | Saldo de cuenta |
+| GET | `/api/v0/cuentas/<id>/movimientos/` | Movimientos de cuenta |
+| GET | `/api/v0/tarjetas/` | Listar tarjetas |
+| POST | `/api/v0/tarjetas/crear/` | Crear tarjeta |
+| GET | `/api/v0/tarjetas/<id>/` | Detalle tarjeta |
+| PATCH | `/api/v0/tarjetas/<id>/actualizar/` | Actualizar tarjeta |
+| POST | `/api/v0/tarjetas/<id>/bloquear/` | Bloquear tarjeta |
+| POST | `/api/v0/tarjetas/<id>/activar/` | Activar tarjeta |
+| GET | `/api/v0/movimientos/` | Listar movimientos |
+| GET | `/api/v0/movimientos/<id>/` | Detalle movimiento |
+| GET | `/api/v0/transacciones/` | Listar transacciones |
+| GET | `/api/v0/transacciones/<id>/` | Detalle transacción |
+| POST | `/api/v0/transferencias/` | Crear transferencia |
+| GET | `/api/v0/transferencias/<id>/estado/` | Estado transferencia |
+| GET | `/api/v0/instrumentos/` | Listar instrumentos |
+| GET | `/api/v0/clientes/` | Listar clientes (staff) |
+| GET | `/api/v0/clientes/<id>/` | Detalle cliente |
+
+### API de integración (`/api/v1/`) — Para otros sistemas (Transporte)
+Todos los endpoints requieren autenticación JWT Bearer Token.
+
+| Método | Endpoint | Descripción |
+|--------|----------|-------------|
+| GET | `/api/v1/cuentas/propia/` | Cuenta propia del sistema |
+| GET | `/api/v1/cuentas/propia/saldo/` | Saldo disponible |
+| POST | `/api/v1/transferencias/` | Registrar transferencia |
+| GET | `/api/v1/cuentas/validacion/` | Validar cuenta |
+| POST | `/api/v1/transferencias/entrantes/` | Recibir transferencia entrante |
+| GET | `/api/v1/transferencias/<id>/estado/` | Estado de transferencia |
+
+### Variables de entorno (`.env`)
+```
+SECRET_KEY=tu-clave-secreta
+DEBUG=True
+ALLOWED_HOSTS=localhost,127.0.0.1
+TRANSPORTE_API_BASE_URL=http://localhost:8001
+TRANSPORTE_API_TOKEN=tu-token-de-integracion
+TRANSPORTE_API_TIMEOUT=30
+```
+
+### Variables de entorno (`.env`)
+```
+SECRET_KEY=tu-clave-secreta
+DEBUG=True
+ALLOWED_HOSTS=localhost,127.0.0.1
+TRANSPORTE_API_BASE_URL=http://localhost:8001
+TRANSPORTE_API_TOKEN=tu-token-de-integracion
+TRANSPORTE_API_TIMEOUT=30
+```
+
+### Pruebas
+```powershell
+.\venv\Scripts\python.exe manage.py test core
+.\venv\Scripts\python.exe manage.py test api
+```
+
+### Notas de la Evaluación 4
+- **Frontend React:** Pendiente (carpeta `frontend/` por crear)
+- **Integración con Transporte:** Pendiente de información del PDF oficial y contrato del compañero (Bodega/Transporte)
+- **Excel de integración:** Pendiente (`docs/Integracion_APIs_Tarjeta_Transporte.xlsx`)
+

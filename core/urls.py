@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import path, include
 from . import views
 
 # Se usan las mismas rutas  de Fase 1 para no tocar los templates.
@@ -36,4 +36,6 @@ urlpatterns = [
     path('pagar', views.pagar, name='pagar'),
     path('transacciones', views.transacciones, name='transacciones'),
     path('tarjeta', views.tarjeta, name='tarjeta'),
+    path('api/v0/', include('api.urls_v0')),
+    path('api/v1/', include('api.urls_v1')),
 ]

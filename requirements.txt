@@ -2,8 +2,13 @@
 Django==6.1.1
 Faker==40.43.0
 PyMySQL==1.2.3
+djangorestframework==3.18.0
+djangorestframework-simplejwt==5.5.1
+django-cors-headers==4.9.0
+requests==2.34.2
+python-decouple==3.8
 
-# Dependencias automaticas de Django
+# Dependencias automáticas de Django
 asgiref==3.12.1
 sqlparse==0.6.0
 tzdata==2026.3
