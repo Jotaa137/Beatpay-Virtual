@@ -7,7 +7,6 @@ BeatPay Virtual (sistema Tarjeta).
 Todos los endpoints requieren autenticación JWT Bearer Token.
 """
 from django.db import transaction
-from django.utils import timezone
 
 from rest_framework import status
 from rest_framework.views import APIView
@@ -90,7 +89,6 @@ class CuentaPropiaView(APIView):
             'estado': 'Activa' if cuenta.user.is_active else 'Inactiva',
             'tipo': 'Cuenta de ahorro',
             'numero_cuenta': cuenta.id,
-            'fecha_creacion': cuenta.fecha_creacion.isoformat() if cuenta.fecha_creacion else None,
         })
 
 
@@ -256,7 +254,7 @@ class TransferenciaExternaView(APIView):
             monto=monto,
             tipo='PAGO',
             estado='Aprobado',
-            folio=f'EXT-{timezone.now().strftime("%Y%m%d%H%M%S")}-{movimiento.id}',
+            folio=f'BP-{movimiento.id % 1000000:06d}O',
             saldo_antes=tarjeta_origen.saldo + monto,
             saldo_nuevo=tarjeta_origen.saldo,
         )
@@ -267,7 +265,7 @@ class TransferenciaExternaView(APIView):
             monto=monto,
             tipo='CARGA',
             estado='Aprobado',
-            folio=f'EXT-{timezone.now().strftime("%Y%m%d%H%M%S")}-{movimiento.id}',
+            folio=f'BP-{movimiento.id % 1000000:06d}D',
             saldo_antes=tarjeta_destino.saldo - monto if tarjeta_destino else 0,
             saldo_nuevo=tarjeta_destino.saldo if tarjeta_destino else 0,
         )
@@ -435,7 +433,7 @@ class TransferenciaEntranteView(APIView):
             monto=monto,
             tipo='CARGA',
             estado='Aprobado',
-            folio=f'ENT-{timezone.now().strftime("%Y%m%d%H%M%S")}-{movimiento.id}',
+            folio=f'BP-{movimiento.id % 1000000:06d}E',
             saldo_antes=tarjeta_destino.saldo - monto,
             saldo_nuevo=tarjeta_destino.saldo,
         )

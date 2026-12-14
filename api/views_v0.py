@@ -8,7 +8,6 @@ Todos los endpoints requieren autenticación JWT salvo el login.
 """
 from django.db import transaction
 from django.db.models import Q
-from django.utils import timezone
 
 from rest_framework import status
 from rest_framework.views import APIView
@@ -623,7 +622,7 @@ class TransferenciaCrearView(APIView):
             monto=monto,
             tipo='PAGO',
             estado='Aprobado',
-            folio=f'BP-{timezone.now().strftime("%Y%m%d%H%M%S")}-{movimiento.id}',
+            folio=f'BP-{movimiento.id % 1000000:06d}O',
             saldo_antes=tarjeta_origen.saldo + monto,
             saldo_nuevo=tarjeta_origen.saldo,
         )
@@ -634,7 +633,7 @@ class TransferenciaCrearView(APIView):
             monto=monto,
             tipo='CARGA',
             estado='Aprobado',
-            folio=f'BP-{timezone.now().strftime("%Y%m%d%H%M%S")}-{movimiento.id}',
+            folio=f'BP-{movimiento.id % 1000000:06d}D',
             saldo_antes=tarjeta_destino.saldo - monto if tarjeta_destino else 0,
             saldo_nuevo=tarjeta_destino.saldo if tarjeta_destino else 0,
         )
