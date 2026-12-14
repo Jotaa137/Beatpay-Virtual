@@ -638,9 +638,10 @@ class TransferenciaCrearView(APIView):
             saldo_nuevo=tarjeta_destino.saldo if tarjeta_destino else 0,
         )
 
+        detalle_ref = f' (ref: {referencia_externa})' if referencia_externa else ''
         _log_auditoria(
             request.user, 'transferencia',
-            f'Transferencia ${monto} de {cliente_origen} a {cliente_destino}',
+            f'Transferencia ${monto} de {cliente_origen} a {cliente_destino}{detalle_ref}',
             request.path, 'POST'
         )
 

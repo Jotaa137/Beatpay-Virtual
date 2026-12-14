@@ -44,7 +44,7 @@ DRF permite crear APIs REST basadas en Django:
 
 - **Serializadores (`api/serializers.py`):** Convierten modelos de Django a JSON y viceversa. Validan los datos de entrada
 - **Vistas (`api/views_v0.py`, `api/views_v1.py`):** Clases que heredan de `APIView` y manejan peticiones HTTP (GET, POST, PATCH)
-- **Permisos (`api/permissions.py`):** Controlan quién puede acceder a cada endpoint (IsAuthenticated, EsUsuarioPropio, etc.)
+- **Permisos (`api/permissions.py`):** Controlan quién puede acceder a cada endpoint (IsAuthenticated, EsStaffOCuentaPropia, EsSistemaExterno)
 - **URLs (`api/urls.py`):** Mapean endpoints a vistas
 
 Ejemplo de flujo:

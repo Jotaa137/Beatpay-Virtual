@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { ArrowRight, Lock, Mail, User } from 'lucide-react'
+import { ArrowRight, Lock, User } from 'lucide-react'
 
 export const Login: React.FC = () => {
   const [username, setUsername] = useState('')

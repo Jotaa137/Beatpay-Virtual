@@ -40,7 +40,7 @@ Estos archivos son la API que permite que el frontend React y otros sistemas se 
 | `api/urls_v0.py` | Rutas de `/api/v0/` | "Aquí están todas las rutas de la API interna" |
 | `api/urls_v1.py` | Rutas de `/api/v1/` | "Aquí están todas las rutas de la API de integración" |
 | `api/serializers.py` | Serializadores que convierten modelos de Django a JSON y validan datos de entrada | "Aquí definimos cómo se serializan los datos para la API" |
-| `api/permissions.py` | Permisos personalizados: `EsUsuarioPropio`, `EsStaffOCuentaPropia`, `EsSistemaExterno` | "Aquí definimos quién puede acceder a cada endpoint" |
+| `api/permissions.py` | Permisos personalizados: `EsStaffOCuentaPropia`, `EsSistemaExterno` | "Aquí definimos quién puede acceder a cada endpoint" |
 | `api/services/integracion.py` | Cliente HTTP (`ClienteTransporte`) para comunicarse con el backend de Transporte | "Aquí está el código que consume la API de Transporte" |
 | `api/models.py` | Modelo `AuditoriaAPI` para registrar operaciones de la API | "Aquí registramos auditoría de operaciones API" |
 

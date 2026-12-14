@@ -4,7 +4,7 @@ import { PanelLeft, CreditCard, BarChart3, Wallet, Send, LogOut } from 'lucide-r
 import { useAuth } from '../context/AuthContext'
 
 export const Sidebar: React.FC = () => {
-  const { user, logout } = useAuth()
+  const { user, logout, isAuthenticated } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -12,6 +12,8 @@ export const Sidebar: React.FC = () => {
     await logout()
     navigate('/login')
   }
+
+  if (!isAuthenticated) return null
 
   const menuItems = [
     { icon: PanelLeft, label: 'Dashboard', href: '/dashboard' },

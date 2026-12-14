@@ -10,7 +10,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.db.models import Count, ProtectedError, Q, Sum, Avg, F
+from django.db.models import Avg, Count, ProtectedError, Q, Sum
 from django.db import transaction
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -1394,8 +1394,6 @@ def panel_dashboard(request):
         dias = int(periodo)
     except (ValueError, TypeError):
         dias = 30
-
-    fecha_limite = timezone.now() - timezone.timedelta(days=dias)
 
     # ---------- Tarjetas de estadísticas ----------
     clientes_count = Cliente.objects.count()
