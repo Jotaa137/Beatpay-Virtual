@@ -240,6 +240,19 @@ pip install -r requirements.txt
 | `docs/FLUJO-sistema-pago.md` | Flujos + tabla de errores |
 | `docs/DJANGO-instalacion.md` | Uso diario y otro PC |
 | `docs/FASE3-django.md` | Rutas, mock JSON, DTL y GitHub |
+| `docs/E4_Documentacion_API_v0_BeatPay.xlsx` | Endpoints de la API interna `/api/v0/` con respuestas reales y pruebas de error |
+| `docs/E4_Documentacion_Integracion_API_v1_BeatPay.xlsx` | Servicios proveedor `/api/v1/`, servicios consumidos de MusicPro Bodega y bitácora de auditoría |
+
+### Generar la documentación Excel
+
+```powershell
+.\venv\Scripts\python.exe docs/generar_documentacion.py            # usa los registros reales de Auditoria
+.\venv\Scripts\python.exe docs/generar_documentacion.py --en-vivo  # antes consulta catálogo y stock reales en MusicPro Bodega
+```
+
+- Ejecuta cada endpoint con `APIClient` dentro de una transacción que se revierte: no deja datos de prueba en la base.
+- La bitácora sale de `Auditoria.objects.all().order_by("-fecha")` (solo integración: entrantes y salientes). Tokens, claves y números de tarjeta se ocultan.
+- `--en-vivo` no envía solicitudes POST a la bodega (eso crearía una orden real).
 
 ---
 
@@ -298,4 +311,4 @@ Pantallas incluidas: Login, Dashboard, Cuentas, Tarjetas (listar/bloquear/activa
 | Reportes (20 consultas ORM) | ✅ Implementados |
 | Frontend React | ✅ Creado en `frontend/` |
 | Integración con Transporte | 🔴 Bloqueado (falta contrato/credenciales del compañero) |
-| Excel de integración | ⚪ Pendiente |
+| Excel de integración | ✅ Completo (`python docs/generar_documentacion.py`) |
