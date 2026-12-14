@@ -1,0 +1,121 @@
+{% extends 'base_panel.html' %}
+
+{% block title %}Bodega MusicPro - BeatPay{% endblock %}
+
+{% block sidebar_items %}
+<li><a href="{% url 'panel' %}"><span class="icon">📊</span><span>Panel</span></a></li>
+<li><a href="{% url 'panel_clientes' %}"><span class="icon">👥</span><span>Clientes</span></a></li>
+<li><a href="{% url 'panel_tarjetas' %}"><span class="icon">💳</span><span>Tarjetas</span></a></li>
+<li><a href="{% url 'panel_movimientos' %}"><span class="icon">🔄</span><span>Movimientos</span></a></li>
+<li><a href="{% url 'panel_instrumentos' %}"><span class="icon">🏦</span><span>Instrumentos</span></a></li>
+<li><a href="{% url 'panel_bancos' %}"><span class="icon">🏛️</span><span>Bancos</span></a></li>
+<li><a class="active" href="{% url 'panel_bodega' %}"><span class="icon">📦</span><span>Bodega MusicPro</span></a></li>
+<li><a href="{% url 'logout' %}"><span class="icon">🚪</span><span>Cerrar sesión</span></a></li>
+{% endblock %}
+
+{% block page_title %}Bodega MusicPro{% endblock %}
+{% block page_subtitle %}BeatPay como Cliente B2B: consultas a la API /api/v1/ de la bodega aliada{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <!-- 1) Catálogo -->
+  <div class="col-lg-4">
+    <div class="bp-card h-100">
+      <div class="bp-card-body">
+        <h5>1. Catálogo de productos</h5>
+        <p class="bp-muted small">GET /api/v1/productos/ (máx. 25)</p>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="accion" value="productos">
+          <input name="filtro_sku" class="form-control bp-input mb-2" placeholder="Filtrar por SKU (opcional)" value="{{ form.filtro_sku }}">
+          <input name="filtro_nombre" class="form-control bp-input mb-2" placeholder="Filtrar por nombre (opcional)" value="{{ form.filtro_nombre }}">
+          <button class="btn btn-beatpay w-100" type="submit">Listar catálogo</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2) Stock -->
+  <div class="col-lg-4">
+    <div class="bp-card h-100">
+      <div class="bp-card-body">
+        <h5>2. Stock por SKU</h5>
+        <p class="bp-muted small">GET /api/v1/productos/stock/?sku=</p>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="accion" value="stock">
+          <input name="sku" class="form-control bp-input mb-2" placeholder="SKU" value="{{ form.sku_stock }}" required>
+          <button class="btn btn-beatpay w-100" type="submit">Consultar stock</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3) Solicitud -->
+  <div class="col-lg-4">
+    <div class="bp-card h-100">
+      <div class="bp-card-body">
+        <h5>3. Solicitud de productos</h5>
+        <p class="bp-muted small">POST /api/v1/solicitudes-productos/</p>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="accion" value="solicitud">
+          <input name="referencia" class="form-control bp-input mb-2" placeholder="Referencia externa" value="{{ form.referencia }}">
+          <input name="sku" class="form-control bp-input mb-2" placeholder="SKU" value="{{ form.sku_solicitud }}" required>
+          <div class="d-flex gap-2 mb-2">
+            <input name="cantidad" type="number" min="1" class="form-control bp-input" value="{{ form.cantidad }}">
+            <input name="sucursal" class="form-control bp-input" placeholder="Sucursal" value="{{ form.sucursal }}">
+          </div>
+          <button class="btn btn-beatpay w-100" type="submit">Enviar solicitud</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if resultado %}
+<div class="bp-card mt-3">
+  <div class="bp-card-body">
+    <h5>Resultado
+      {% if resultado.ok %}<span class="badge bg-success">HTTP {{ resultado.status }}</span>
+      {% elif resultado.status %}<span class="badge bg-danger">HTTP {{ resultado.status }}</span>
+      {% else %}<span class="badge bg-secondary">Sin respuesta</span>{% endif %}
+    </h5>
+    {% if resultado.error %}<div class="alert alert-warning">{{ resultado.error }}</div>{% endif %}
+
+    {% if productos %}
+    <div class="bp-table-container mb-3">
+      <table class="bp-table">
+        <thead><tr><th>SKU</th><th>Nombre</th><th>Categoría</th><th class="text-end">Precio</th><th class="text-end">Stock</th></tr></thead>
+        <tbody>
+          {% for p in productos %}
+          <tr><td>{{ p.sku }}</td><td>{{ p.nombre }}</td><td>{{ p.categoria }}</td><td class="text-end">{{ p.precio }}</td><td class="text-end">{{ p.stock_actual }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    {% if json_texto %}<pre class="bg-light p-3 small" style="max-height:320px;overflow:auto">{{ json_texto }}</pre>{% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="bp-card mt-3">
+  <div class="bp-card-body">
+    <h5>Últimas llamadas a la bodega (Auditoría)</h5>
+    <div class="bp-table-container">
+      <table class="bp-table">
+        <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr></thead>
+        <tbody>
+          {% for a in ultimas %}
+          <tr><td>{{ a.fecha|date:"d-m-Y H:i:s" }}</td><td>{{ a.usuario }}</td><td>{{ a.accion }}</td><td>{{ a.detalle }}</td></tr>
+          {% empty %}
+          <tr><td colspan="4" class="bp-muted">Aún no hay llamadas registradas.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

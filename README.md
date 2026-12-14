@@ -205,6 +205,17 @@ pip install -r requirements.txt
 
 ---
 
+## Integración con MusicPro Bodega (BeatPay como Cliente B2B)
+
+- Cliente HTTP: `api/services/cliente_bodega.py` (`requests`, timeout 10 s, JWT Bearer).
+- Consume `POST /api/v0/auth/login/`, `GET /api/v1/productos/`, `GET /api/v1/productos/stock/?sku=` y `POST /api/v1/solicitudes-productos/`.
+- Cada llamada saliente queda en `core.Auditoria` (acciones `bodega_*`). Errores 400/401/403/404/409 y caídas de red se muestran como mensaje, nunca como HTTP 500.
+- Panel web (staff): `http://127.0.0.1:8001/panel/bodega`.
+- Variables `.env`: `BODEGA_API_BASE_URL`, `BODEGA_API_USER`, `BODEGA_API_PASSWORD`, `BODEGA_API_TIMEOUT`.
+- Como MusicPro usa el puerto 8000, BeatPay se levanta en otro puerto: `python manage.py runserver 8001`.
+- Datos para que MusicPro consuma nuestra `/api/v1/`: `python manage.py seed_integracion` (usuario `bodega_musicpro` en `sistemas_externos`, tarjeta activa con $500.000 y cuenta destino `juan`).
+- Sin MySQL en el equipo: poner `USE_SQLITE=True` en `.env` (usa `db_local_test.sqlite3`, ignorado por git).
+
 ## Reglas de negocio implementadas
 
 - Clientes y bancos se desactivan/reactivan (no se borran físicamente)

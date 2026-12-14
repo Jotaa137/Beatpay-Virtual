@@ -1,5 +1,6 @@
 from django.urls import path, include
 from . import views
+from . import views_bodega
 
 # Se usan las mismas rutas  de Fase 1 para no tocar los templates.
 urlpatterns = [
@@ -31,6 +32,7 @@ urlpatterns = [
     path('panel/movimientos/<int:movimiento_id>/estado', views.movimiento_estado, name='movimiento_estado'),
     path('panel/reportes', views.reportes, name='reportes'),
     path('panel/dashboard', views.panel_dashboard, name='panel_dashboard'),
+    path('panel/bodega', views_bodega.panel_bodega, name='panel_bodega'),
     path('dashboard', views.dashboard, name='dashboard'),
     path('cargar', views.cargar, name='cargar'),
     path('pagar', views.pagar, name='pagar'),

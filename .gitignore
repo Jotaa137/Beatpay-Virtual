@@ -3,6 +3,7 @@
 venv/
 # Base de datos local (se regenera con: python manage.py migrate)
 db.sqlite3
+db_local_test.sqlite3
 # Cachés de Python
 __pycache__/
 *.pyc

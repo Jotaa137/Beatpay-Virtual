@@ -81,23 +81,36 @@ WSGI_APPLICATION = 'BeatPay_Virtual.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'beatpay_virtual',
-        'USER': 'root',
-        'PASSWORD': '',
-        'HOST': '127.0.0.1',
-        'PORT': '3306',
-        'OPTIONS': {
-            'charset': 'utf8mb4',
-            'init_command': (
-                "SET default_storage_engine=InnoDB, "
-                "sql_mode='STRICT_TRANS_TABLES'"
-            ),
-        },
+# Por defecto se usa MySQL (WampServer), igual que en el equipo del compañero.
+# Si MySQL no está disponible en un equipo, se puede usar SQLite de forma
+# TEMPORAL poniendo USE_SQLITE=True en el archivo .env (no se sube a GitHub).
+USE_SQLITE = config('USE_SQLITE', default=False, cast=bool)
+
+if USE_SQLITE:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db_local_test.sqlite3',
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.mysql',
+            'NAME': 'beatpay_virtual',
+            'USER': 'root',
+            'PASSWORD': '',
+            'HOST': '127.0.0.1',
+            'PORT': '3306',
+            'OPTIONS': {
+                'charset': 'utf8mb4',
+                'init_command': (
+                    "SET default_storage_engine=InnoDB, "
+                    "sql_mode='STRICT_TRANS_TABLES'"
+                ),
+            },
+        }
+    }
 
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
@@ -224,3 +237,11 @@ CORS_ALLOW_HEADERS = [
 TRANSPORTE_API_BASE_URL = config('TRANSPORTE_API_BASE_URL', default='')
 TRANSPORTE_API_TOKEN = config('TRANSPORTE_API_TOKEN', default='')
 TRANSPORTE_API_TIMEOUT = config('TRANSPORTE_API_TIMEOUT', default=30, cast=int)
+
+# =============================================================================
+# Integración con MusicPro Bodega (BeatPay como Cliente B2B)
+# =============================================================================
+BODEGA_API_BASE_URL = config('BODEGA_API_BASE_URL', default='http://127.0.0.1:8000')
+BODEGA_API_USER = config('BODEGA_API_USER', default='partner_bodega')
+BODEGA_API_PASSWORD = config('BODEGA_API_PASSWORD', default='')
+BODEGA_API_TIMEOUT = config('BODEGA_API_TIMEOUT', default=10, cast=int)
