@@ -201,7 +201,7 @@ Para demostrar la integración con Transporte:
 
 ## 15. Secuencia de demostración paso a paso
 
-1. **Iniciar sesión:** Ir a `/login`, ingresar `admin` / `beatpay123`
+1. **Iniciar sesión:** Ir a `/login`, ingresar tu usuario administrador y su contraseña
 2. **Ver panel de administración:** Ver resumen del sistema, emitir tarjeta, gestionar usuarios
 3. **Probar API REST:** Usar Postman o similar para llamar a `/api/v0/auth/login/` y luego a `/api/v0/cuentas/`
 4. **Probar transferencia:** Hacer una transferencia entre dos cuentas y verificar que los saldos se actualicen

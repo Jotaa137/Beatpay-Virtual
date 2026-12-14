@@ -100,15 +100,9 @@ export const Login: React.FC = () => {
                   <ArrowRight className="w-4 h-4" />
                   Iniciar sesión
                 </div>
-              </button>
-            )}
+              )}
+            </button>
           </form>
-
-          <div className="mt-6 text-center text-sm text-gray-600">
-            Usuarios de prueba:<br />
-            <span className="font-medium">admin</span> / <span className="font-medium">beatpay123</span> (Administrador)<br />
-            <span className="font-medium">juan</span> / <span className="font-medium">beatpay123</span> (Cliente)
-          </div>
         </div>
       </div>
     </div>

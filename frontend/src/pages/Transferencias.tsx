@@ -81,7 +81,7 @@ export const Transferencias: React.FC = () => {
                 <option value="">Seleccionar cuenta</option>
                 {cuentas.map((c) => (
                   <option key={c.id} value={c.id}>
-                    #{c.id} - {cuenta.usuario} (${cuenta.saldo.toLocaleString()})
+                    #{c.id} - {c.usuario} (${c.saldo.toLocaleString()})
                   </option>
                 ))}
               </select>
@@ -89,22 +89,17 @@ export const Transferencias: React.FC = () => {
 
             <div className="space-y-2">
               <label className="block text-sm font-medium text-gray-700">
-                Cuenta de Destino
+                Cuenta de Destino (número de cuenta)
               </label>
-              <select
+              <input
+                type="number"
                 name="cuenta_destino"
+                placeholder="Ej: 2"
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-beatpay-500 focus:border-beatpay-500 outline-none"
                 value={formData.cuenta_destino}
                 onChange={(e) => setFormData({ ...formData, cuenta_destino: e.target.value })}
                 required
-              >
-                <option value="">Seleccionar cuenta</option>
-                {cuentas.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    #{c.id} - {c.usuario} (${c.saldo.toLocaleString()})
-                  </option>
-                ))}
-              </select>
+              />
             </div>
 
             <div className="space-y-2">

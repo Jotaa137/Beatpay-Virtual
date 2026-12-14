@@ -10,13 +10,11 @@ from django.contrib.auth import authenticate
 
 from core.models import (
     Cliente,
-    Banco,
     Cuenta,
     Tarjeta,
     InstrumentoFinanciero,
     Movimiento,
     Transaccion,
-    Auditoria,
 )
 
 
@@ -61,7 +59,7 @@ class CuentaSerializer(serializers.ModelSerializer):
     class Meta:
         model = Cuenta
         fields = ['id', 'usuario', 'presupuesto', 'solicitud_cupo', 'saldo']
-        read_only_fields = ['id', 'usuario', 'saldo']
+        read_only_fields = ['id', 'usuario', 'saldo', 'presupuesto', 'solicitud_cupo']
 
     def get_usuario(self, obj):
         return obj.user.username if obj.user else None
@@ -102,7 +100,7 @@ class TarjetaSerializer(serializers.ModelSerializer):
             'fecha_emision', 'fecha_vencimiento',
             'cliente', 'cliente_nombre', 'banco', 'banco_nombre',
         ]
-        read_only_fields = ['id', 'numero', 'fecha_emision', 'saldo']
+        read_only_fields = ['id', 'numero', 'tipo', 'fecha_emision', 'saldo', 'cliente', 'banco']
 
     def get_cliente_nombre(self, obj):
         return f'{obj.cliente.nombre} {obj.cliente.apellido}' if obj.cliente else None

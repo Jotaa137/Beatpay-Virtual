@@ -1,8 +1,9 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react'
-import { authService, UserType } from '../services/api'
+import { authService } from '../services/api'
+import { User } from '../types'
 
 interface AuthContextType {
-  user: UserType | null
+  user: User | null
   isLoading: boolean
   isAuthenticated: boolean
   login: (username: string, password: string) => Promise<void>
@@ -12,19 +13,19 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<UserType | null>(null)
+  const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
     const checkAuth = async () => {
-      const token = localStorage.getItem('access_token')
+      const token = sessionStorage.getItem('access_token')
       if (token) {
         try {
           const userData = await authService.getMe()
           setUser(userData)
         } catch {
-          localStorage.removeItem('access_token')
-          localStorage.removeItem('refresh_token')
+          sessionStorage.removeItem('access_token')
+          sessionStorage.removeItem('refresh_token')
         }
       }
       setIsLoading(false)
@@ -33,7 +34,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [])
 
   const login = async (username: string, password: string) => {
-    const data = await authService.login(username, password)
+    const data = await authService.login({ username, password })
     setUser(data.usuario)
   }
 

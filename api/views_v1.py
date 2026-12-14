@@ -16,9 +16,7 @@ from rest_framework.permissions import IsAuthenticated
 
 from core.models import (
     Cliente,
-    Banco,
     Cuenta,
-    Tarjeta,
     InstrumentoFinanciero,
     Movimiento,
     Transaccion,
@@ -26,13 +24,10 @@ from core.models import (
 )
 
 from api.serializers import (
-    CuentaPropiaSerializer,
-    SaldoPropioSerializer,
     TransferenciaExternaSerializer,
     TransferenciaExternaRespuestaSerializer,
 )
 from api.permissions import EsSistemaExterno
-from api.services.integracion import ClienteTransporte
 
 
 # =============================================================================
@@ -41,12 +36,11 @@ from api.services.integracion import ClienteTransporte
 
 def _log_auditoria_v1(usuario, accion, detalle='', endpoint='', metodo=''):
     """Registra una acción en la tabla de auditoría."""
+    detalle_completo = f'{metodo} {endpoint} {detalle}'[:255] if detalle else f'{metodo} {endpoint}'[:255]
     Auditoria.objects.create(
         usuario=usuario.username if usuario else 'sistema_externo',
         accion=accion,
-        detalle=detalle[:255],
-        endpoint=endpoint,
-        metodo_http=metodo,
+        detalle=detalle_completo,
     )
 
 
@@ -55,15 +49,6 @@ def _obtener_cuenta_de_sistema(usuario):
     try:
         return Cuenta.objects.get(user=usuario)
     except Cuenta.DoesNotExist:
-        return None
-
-
-def _obtener_tarjeta_de_cuenta(cuenta):
-    """Obtiene la tarjeta asociada a una cuenta."""
-    try:
-        cliente = Cliente.objects.get(user=cuenta.user)
-        return cliente.tarjetas.first()
-    except Cliente.DoesNotExist:
         return None
 
 
@@ -78,7 +63,7 @@ class CuentaPropiaView(APIView):
 
     Entrega información de la cuenta financiera del sistema que realiza la solicitud.
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, EsSistemaExterno]
 
     def get(self, request):
         cuenta = _obtener_cuenta_de_sistema(request.user)
@@ -105,7 +90,7 @@ class CuentaPropiaView(APIView):
             'estado': 'Activa' if cuenta.user.is_active else 'Inactiva',
             'tipo': 'Cuenta de ahorro',
             'numero_cuenta': cuenta.id,
-            'fecha_creacion': cuenta.pk,  # Usamos pk como referencia
+            'fecha_creacion': cuenta.fecha_creacion.isoformat() if cuenta.fecha_creacion else None,
         })
 
 
@@ -116,7 +101,7 @@ class SaldoPropioView(APIView):
 
     Consultar el saldo disponible de la cuenta asociada al sistema autenticado.
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, EsSistemaExterno]
 
     def get(self, request):
         cuenta = _obtener_cuenta_de_sistema(request.user)
@@ -152,7 +137,7 @@ class TransferenciaExternaView(APIView):
     Registrar una transferencia para pagar un servicio o productos adquiridos
     a otro sistema.
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, EsSistemaExterno]
 
     @transaction.atomic
     def post(self, request):
@@ -311,7 +296,7 @@ class ValidacionCuentaView(APIView):
 
     Valida si una cuenta existe y está activa.
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, EsSistemaExterno]
 
     def get(self, request):
         cuenta_id = request.query_params.get('id')
@@ -347,7 +332,7 @@ class TransferenciaEntranteView(APIView):
 
     Registra una transferencia entrante desde otro sistema.
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, EsSistemaExterno]
 
     @transaction.atomic
     def post(self, request):
@@ -397,6 +382,16 @@ class TransferenciaEntranteView(APIView):
                 {'detail': 'La tarjeta de destino no está activa.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+        # Validar identificador_externo único para evitar duplicados
+        if identificador_externo:
+            if Movimiento.objects.filter(
+                descripcion__icontains=f'identificador_externo: {identificador_externo}'
+            ).exists():
+                return Response(
+                    {'detail': 'Ya existe una transferencia con ese identificador externo.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
         # Acreditar saldo
         tarjeta_destino.saldo += monto
@@ -467,7 +462,7 @@ class EstadoTransferenciaView(APIView):
     Servicio adicional: Consultar estado de transferencia.
     GET /api/v1/transferencias/{id}/estado/
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, EsSistemaExterno]
 
     def get(self, request, pk):
         try:
@@ -477,6 +472,18 @@ class EstadoTransferenciaView(APIView):
                 {'detail': 'Transferencia no encontrada.'},
                 status=status.HTTP_404_NOT_FOUND,
             )
+
+        # Solo permitir ver transferencias donde participa la cuenta del sistema
+        cuenta = _obtener_cuenta_de_sistema(request.user)
+        if cuenta is not None:
+            cliente = Cliente.objects.filter(user=cuenta.user).first()
+            tarjeta = cliente.tarjetas.first() if cliente else None
+            propios = InstrumentoFinanciero.objects.filter(tarjeta=tarjeta) if tarjeta else []
+            if movimiento.origen not in propios and movimiento.destino not in propios:
+                return Response(
+                    {'detail': 'No tiene permiso para ver esta transferencia.'},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
 
         return Response({
             'id': movimiento.id,

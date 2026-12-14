@@ -1,9 +1,10 @@
 # Progreso de Implementación — Evaluación 4 (BeatPay Virtual)
 
 ## Estado general
-**Fecha:** 09 de diciembre de 2026  
-**Proyecto:** BeatPay Virtual (Sistema Tarjeta)  
-**Versión:** Evaluación 4 — Integración con Transporte
+**Proyecto:** BeatPay Virtual (Sistema Tarjeta)
+**Versión:** Evaluación 4 — API RESTful con JWT e integración con Transporte
+
+Estados: `[ ]` Pendiente · `[~]` En desarrollo · `[x]` Implementado y probado · `[!]` Bloqueado por información externa
 
 ---
 
@@ -11,179 +12,67 @@
 
 | Etapa | Descripción | Estado |
 |-------|-------------|--------|
-| E1 | Auditoría completa del proyecto | [x] Implementado y probado |
-| E2 | Preparación del backend (DRF, JWT, CORS) | [x] Implementado y probado |
-| E3 | API interna `/api/v0/` | [x] Implementado y probado |
-| E4 | Reglas de negocio financieras | [x] Implementado y probado |
-| E5 | API de integración `/api/v1/` | [x] Implementado y probado |
+| E1 | Auditoría completa del proyecto | [x] |
+| E2 | Preparación del backend (DRF, JWT, CORS) | [x] |
+| E3 | API interna `/api/v0/` | [x] |
+| E4 | Reglas de negocio financieras | [x] |
+| E5 | API de integración `/api/v1/` | [x] |
 | E6 | Tarjeta como cliente de Transporte | [!] Bloqueado por información externa |
-| E7 | Frontend React | [ ] Pendiente |
-| E8 | Excel de integración | [ ] Pendiente |
-| E9 | Pruebas automatizadas | [~] En desarrollo |
-| E10 | Documentación del proyecto | [~] En desarrollo |
+| E7 | Frontend React | [x] |
+| E8 | Excel de integración | [ ] Pendiente (depende de E6) |
+| E9 | Pruebas automatizadas | [x] (core + api) |
+| E10 | Documentación del proyecto | [x] |
 
 ---
 
-## Etapas completadas
+## Correcciones aplicadas tras la revisión externa (14-12-2026)
 
-### E1: Auditoría completa
-- Archivo creado: `docs/AUDITORIA_PROYECTO.md`
-- Se inspeccionaron: modelos, vistas, URLs, formularios, plantillas, migraciones, dependencias, configuración
-- Se identificaron dependencias faltantes: `djangorestframework`, `djangorestframework-simplejwt`, `django-cors-headers`, `requests`, `python-decouple`
-- Se identificó inconsistencia: README mencionaba SQLite, pero el proyecto usa MySQL
-
-### E2: Preparación del backend
-**Archivos creados:**
-- `api/__init__.py`
-- `api/apps.py`
-- `api/models.py` (modelo `AuditoriaAPI` para registro de operaciones API)
-- `api/migrations/__init__.py`
-- `api/permissions.py` (`EsUsuarioPropio`, `EsStaffOCuentaPropia`, `EsSistemaExterno`)
-- `api/services/integracion.py` (`ClienteTransporte` — cliente HTTP para Transporte)
-- `api/serializers.py` (todos los serializadores de la API)
-- `api/views_v0.py` (API interna: autenticación, cuentas, tarjetas, movimientos, transacciones, transferencias, instrumentos, clientes)
-- `api/views_v1.py` (API externa: cuentas propias, saldo, transferencias, validación, transferencias entrantes, estado)
-- `api/urls.py`, `api/urls_v0.py`, `api/urls_v1.py`
-
-**Archivos modificados:**
-- `BeatPay_Virtual/settings.py`: Agregado `rest_framework`, `rest_framework_simplejwt`, `corsheaders` a `INSTALLED_APPS`; `CorsMiddleware` a `MIDDLEWARE`; configuración `REST_FRAMEWORK`, `SIMPLE_JWT`, `CORS_ALLOWED_ORIGINS`, variables de entorno (`SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `TRANSPORTE_API_BASE_URL`, `TRANSPORTE_API_TOKEN`, `TRANSPORTE_API_TIMEOUT`)
-- `core/urls.py`: Agregado `path('api/v0/', include('api.urls_v0'))` y `path('api/v1/', include('api.urls_v1'))`
-- `requirements.txt`: Agregado `djangorestframework`, `djangorestframework-simplejwt`, `django-cors-headers`, `requests`, `python-decouple`
-
-**Endpoints implementados (API interna /api/v0/):**
-| Método | Endpoint | Descripción |
-|--------|----------|-------------|
-| POST | `/api/v0/auth/login/` | Iniciar sesión (JWT) |
-| POST | `/api/v0/auth/refresh/` | Renovar token |
-| GET | `/api/v0/auth/me/` | Usuario autenticado |
-| POST | `/api/v0/auth/logout/` | Cerrar sesión |
-| GET | `/api/v0/cuentas/` | Listar cuentas |
-| POST | `/api/v0/cuentas/crear/` | Crear cuenta |
-| GET | `/api/v0/cuentas/<id>/` | Detalle cuenta |
-| PATCH | `/api/v0/cuentas/<id>/actualizar/` | Actualizar cuenta |
-| GET | `/api/v0/cuentas/<id>/saldo/` | Saldo de cuenta |
-| GET | `/api/v0/cuentas/<id>/movimientos/` | Movimientos de cuenta |
-| GET | `/api/v0/tarjetas/` | Listar tarjetas |
-| POST | `/api/v0/tarjetas/crear/` | Crear tarjeta |
-| GET | `/api/v0/tarjetas/<id>/` | Detalle tarjeta |
-| PATCH | `/api/v0/tarjetas/<id>/actualizar/` | Actualizar tarjeta |
-| POST | `/api/v0/tarjetas/<id>/bloquear/` | Bloquear tarjeta |
-| POST | `/api/v0/tarjetas/<id>/activar/` | Activar tarjeta |
-| GET | `/api/v0/movimientos/` | Listar movimientos |
-| GET | `/api/v0/movimientos/<id>/` | Detalle movimiento |
-| GET | `/api/v0/transacciones/` | Listar transacciones |
-| GET | `/api/v0/transacciones/<id>/` | Detalle transacción |
-| POST | `/api/v0/transferencias/` | Crear transferencia |
-| GET | `/api/v0/transferencias/<id>/estado/` | Estado transferencia |
-| GET | `/api/v0/instrumentos/` | Listar instrumentos |
-| GET | `/api/v0/clientes/` | Listar clientes (staff) |
-| GET | `/api/v0/clientes/<id>/` | Detalle cliente |
-
-**Endpoints implementados (API externa /api/v1/):**
-| Método | Endpoint | Descripción |
-|--------|----------|-------------|
-| GET | `/api/v1/cuentas/propia/` | Cuenta propia del sistema |
-| GET | `/api/v1/cuentas/propia/saldo/` | Saldo propio |
-| POST | `/api/v1/transferencias/` | Registrar transferencia |
-| GET | `/api/v1/cuentas/validacion/` | Validar cuenta |
-| POST | `/api/v1/transferencias/entrantes/` | Recibir transferencia entrante |
-| GET | `/api/v1/transferencias/<id>/estado/` | Estado de transferencia |
-
-**Reglas de negocio implementadas:**
-- Transferencias atómicas con `transaction.atomic()`
-- Bloqueo de registros con `select_for_update()`
-- Validación de saldo suficiente
-- Validación de origen ≠ destino
-- Validación de cuentas habilitadas
-- Validación de monto > 0
-- Registro automático de movimientos y transacciones
-- No permite saldos negativos
-- Operaciones fallidas no modifican datos (transacción atómica)
+| N.º | Problema detectado | Corrección aplicada |
+|-----|--------------------|---------------------|
+| B1 | La auditoría usaba campos inexistentes (`endpoint`, `metodo_http`) y el login daba 500 | `_log_auditoria` y `_log_auditoria_v1` ahora guardan esos datos dentro de `detalle`; se usa `core.Auditoria` real |
+| B2 | `lucide-react ^2.90.0` no existía y `npm install` fallaba | Versión corregida a `^1.91.0` en `frontend/package.json` |
+| B3 | 3 archivos React con errores de sintaxis (`Dashboard`, `Login`, `Tarjetas`) | Etiquetas corregidas (`</span>`, `</p>`) y ternario cerrado correctamente en `Login` |
+| B4 | `AuthContext` llamaba `login(username, password)` con dos argumentos | Ahora llama `authService.login({ username, password })` |
+| B5 | Dos rutas `"/"` en `App.tsx`: las rutas privadas nunca se mostraban | Una sola ruta raíz; las privadas se montan con `path="/*"` |
+| B6 | `Transferencias.tsx` usaba la variable inexistente `cuenta` | Corregido a `c`; el destino ahora es un campo escribible con el número de cuenta |
+| B7 | No se consume ningún servicio de Transporte | [!] Bloqueado: falta contrato/credenciales del compañero |
+| S1 | Se podía transferir desde la cuenta de otra persona | La cuenta de origen ahora se busca con `user=request.user` |
+| S2 | Las transferencias entrantes permitían "crear" dinero | Restringidas a sistemas externos + validación de `identificador_externo` único |
+| S3 | El usuario decidía saldo y estado al crear una tarjeta | El servidor crea siempre con `saldo=0` y `estado='Activa'`, validando `tipo` |
+| S4 | Se podía reasignar tarjeta y cambiar el propio presupuesto | `cliente`, `banco`, `tipo`, `presupuesto` y `solicitud_cupo` son de solo lectura |
+| S5 | La API v1 no distinguía a un sistema externo de un cliente | `EsSistemaExterno` exige el grupo `sistemas_externos` y se aplica en todas las vistas v1 |
+| S6 | Contraseñas de prueba publicadas y `.env` sin ignorar | Credenciales quitadas de la UI y docs; `.gitignore` incluye `.env`, `node_modules/` y `dist/`; se agregó `.env.example` |
+| S7 | Tokens guardados en `localStorage` | Ahora se guardan en `sessionStorage` |
+| A1 | Sin DELETE ni PUT en v0 y rutas con verbos (`/crear/`, `/actualizar/`) | Rutas RESTful con `GET/POST/PUT/PATCH/DELETE` sobre `/cuentas/` y `/tarjetas/` |
+| A2 | Login incorrecto respondía 400 | Ahora responde 401 cuando las credenciales son inválidas |
+| A3 | `auth/refresh/` apuntaba a `LogoutView` | `auth/refresh/` usa `TokenRefreshView`; el logout está en `auth/logout/` |
+| A4 | Faltaba la app de blacklist de tokens | Agregada `rest_framework_simplejwt.token_blacklist` en `INSTALLED_APPS` |
+| A5 | Código muerto (`MovimientoCrearView`, imports sin uso, `AuditoriaAPI` sin migración) | Eliminado; `api/models.py` quedó sin modelos y se borró `api/migrations` |
+| A6 | `cuentas/propia` devolvía el id como `fecha_creacion` | Ahora devuelve la fecha real (o `null`) |
+| A7 | No había pruebas de la API | Creado `api/tests.py` con pruebas de auth, transferencias, tarjetas e integración |
 
 ---
 
-## Etapas pendientes
+## Archivos nuevos de la Evaluación 4
 
-### E6: Tarjeta como cliente de Transporte — [!] BLOQUEADO
-**Motivo:** Falta información del PDF oficial de la evaluación y del contrato del compañero (Bodega/Transporte).
-**Qué se necesita:**
-- URL base del backend de Transporte
-- Credenciales/token de integración
-- Contrato de endpoints (método, ruta, parámetros, autenticación)
-- Formato de autenticación (JWT Bearer o otro)
-- Datos de prueba de Transporte
+- `api/views_v0.py`, `api/views_v1.py`, `api/serializers.py`, `api/permissions.py`, `api/urls.py`, `api/urls_v0.py`, `api/urls_v1.py`
+- `api/services/integracion.py` (cliente HTTP para Transporte)
+- `api/tests.py` (pruebas de la API)
+- `frontend/` (React + TypeScript + Vite + Tailwind)
+- `docs/ARQUITECTURA.md`, `docs/API_INTERNA_V0.md`, `docs/API_INTEGRACION_V1.md`, `docs/INTEGRACION_TRANSPORTE.md`, `docs/PRUEBAS.md`, `docs/GUIA_DEFENSA.md`, `docs/PASOS_PARA_PROBAR_Y_TESTEAR.md`, `docs/GUIA_ARCHIVOS_CREADOS.md`, `docs/AUDITORIA_PROYECTO.md`
 
-Mientras tanto, se ha creado:
-- `api/services/integracion.py` — Cliente HTTP configurable con variables de entorno
-- `docs/CONTRATO_INTEGRACION_TRANSPORTE.md` — Pendiente de completar con información real
+## Archivos modificados
 
-### E7: Frontend React — [ ] Pendiente
-No se ha iniciado. Requiere:
-- Crear carpeta `frontend/`
-- React + TypeScript + Vite
-- Pantallas: Login, Dashboard, Cuentas, Tarjetas, Movimientos, Transferencias, Integración Transporte
-- Conexión a `/api/v0/`
-
-### E8: Excel de integración — [ ] Pendiente
-Archivo: `docs/Integracion_APIs_Tarjeta_Transporte.xlsx`
-
-### E9: Pruebas — [~] En desarrollo
-- Pruebas unitarias existentes: 23 pruebas (EV3) — funcionan
-- Pruebas de API REST: Pendientes
-- Pruebas de integración con Transporte: Bloqueadas (sin información de Transporte)
-
-### E10: Documentación — [~] En desarrollo
-- `docs/AUDITORIA_PROYECTO.md` — Creado
-- `docs/PROGRESO_IMPLEMENTACION.md` — Este archivo
-- Pendientes: `ARQUITECTURA.md`, `API_INTERNA_V0.md`, `API_INTEGRACION_V1.md`, `INTEGRACION_TRANSPORTE.md`, `PRUEBAS.md`, `GUIA_DEFENSA.md`
+- `BeatPay_Virtual/settings.py` (DRF, JWT, blacklist, CORS, variables de entorno)
+- `core/urls.py` (inclusión de `/api/v0/` y `/api/v1/`)
+- `requirements.txt`, `README.md`, `.gitignore`
 
 ---
 
-## Información necesaria del usuario / compañero
+## Pendiente / bloqueado
 
-Para completar la Evaluación 4 se necesita:
-
-1. **PDF oficial de la Evaluación 4:** Para conocer los requisitos exactos de integración con Transporte
-2. **URL del backend de Transporte:** Para configurar `TRANSPORTE_API_BASE_URL`
-3. **Credenciales de integración:** Para configurar `TRANSPORTE_API_TOKEN`
-4. **Contrato de endpoints de Transporte:** Métodos, rutas, parámetros, autenticación
-5. **Datos de prueba de Transporte:** Para pruebas de integración reales
-
-Mientras tanto, todo lo que no depende de Transporte está implementado y listo para probar.
-
----
-
-## Cómo ejecutar el proyecto
-
-```powershell
-# 1. Encender WampServer (MySQL en 127.0.0.1:3306)
-
-# 2. Activar entorno virtual
-.\venv\Scripts\Activate.ps1
-
-# 3. Ejecutar migraciones
-.\venv\Scripts\python.exe manage.py migrate
-
-# 4. Crear superusuario
-.\venv\Scripts\python.exe manage.py createsuperuser
-
-# 5. Iniciar Django
-.\venv\Scripts\python.exe manage.py runserver
-
-# 6. Probar API
-# http://127.0.0.1:8000/api/v0/auth/login/ (POST con username y password)
-# http://127.0.0.1:8000/api/v1/cuentas/propia/ (GET con Bearer token)
-```
-
-## Variables de entorno necesarias
-
-Crear archivo `.env` en la raíz del proyecto:
-
-```
-SECRET_KEY=tu-clave-secreta-aqui
-DEBUG=True
-ALLOWED_HOSTS=localhost,127.0.0.1
-TRANSPORTE_API_BASE_URL=http://localhost:8001
-TRANSPORTE_API_TOKEN=tu-token-de-integracion
-TRANSPORTE_API_TIMEOUT=30
-```
+| Elemento | Estado | Qué falta |
+|----------|--------|-----------|
+| Consumo de 3 servicios de Transporte | [!] | Contrato de endpoints, URL y credenciales de Music Pro Courier |
+| Excel de integración | [ ] | Se completa cuando exista el contrato de Transporte |
+| Pruebas de integración reales | [!] | Backend de Transporte disponible |

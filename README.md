@@ -246,19 +246,45 @@ Repositorio: https://github.com/Jotaa137/Beatpay-Virtual.git
 
 ---
 
+## Frontend React
+
+El frontend está en la carpeta `frontend/` (React + TypeScript + Vite + Tailwind).
+
+### Ejecutar en desarrollo
+
+```powershell
+cd frontend
+npm install
+npm run dev
+# http://localhost:5173
+```
+
+Vite tiene un proxy configurado hacia Django (`http://127.0.0.1:8000`), por lo que el frontend consume `/api/v0/` sin problemas de CORS.
+
+### Compilar para producción
+
+```powershell
+cd frontend
+npm run build
+```
+
+Pantallas incluidas: Login, Dashboard, Cuentas, Tarjetas (listar/bloquear/activar), Movimientos y Transferencias (crear y ver resultado).
+
+---
+
 ## Notas de la Evaluación 4
 
 | Elemento | Estado |
 |----------|--------|
 | Backend Django + MySQL | ✅ Completo |
-| API REST con DRF (`/api/v0/`) | ✅ Completo |
-| Autenticación JWT | ✅ Completo |
+| API REST con DRF (`/api/v0/`) | ✅ Completo (rutas RESTful con GET/POST/PUT/PATCH/DELETE) |
+| Autenticación JWT | ✅ Completo (login 401 en credenciales inválidas, refresh y logout con blacklist) |
 | CORS para React | ✅ Configurado |
-| API de integración (`/api/v1/`) | ✅ Completa |
+| API de integración (`/api/v1/`) | ✅ Completa (solo sistemas externos del grupo `sistemas_externos`) |
 | CRUD completo (Clientes, Bancos, Tarjetas, Instrumentos, Movimientos) | ✅ Completo |
-| Reglas de negocio financieras | ✅ Implementadas |
-| 23 pruebas formales | ✅ Pasando |
+| Reglas de negocio financieras | ✅ Implementadas (transferencias atómicas, sin saldos negativos) |
+| 23 pruebas formales (core) + pruebas de API (api) | ✅ Implementadas |
 | Reportes (20 consultas ORM) | ✅ Implementados |
-| Frontend React | ⚪ Pendiente (por crear) |
-| Integración con Transporte | 🔴 Bloqueado (falta información del PDF/compañero) |
+| Frontend React | ✅ Creado en `frontend/` |
+| Integración con Transporte | 🔴 Bloqueado (falta contrato/credenciales del compañero) |
 | Excel de integración | ⚪ Pendiente |

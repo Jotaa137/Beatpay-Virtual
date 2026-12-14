@@ -1,11 +1,12 @@
 import React from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { PanelLeft, CreditCard, BarChart3, Wallet, Send, LogOut } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
 export const Sidebar: React.FC = () => {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
 
   const handleLogout = async () => {
     await logout()
@@ -33,7 +34,7 @@ export const Sidebar: React.FC = () => {
 
       <nav className="mt-6 px-3 space-y-1">
         {menuItems.map((item) => {
-          const isActive = window.location.pathname.startsWith(item.href)
+          const isActive = location.pathname.startsWith(item.href)
           return (
             <Link
               key={item.label}

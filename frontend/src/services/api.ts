@@ -1,5 +1,5 @@
 import axios, { AxiosError } from 'axios'
-import { LoginCredentials, AuthResponse, Cuenta, Tarjeta, Movimiento, Transaccion, InstrumentoFinanciero, Cliente, TransferenciaData, TransferenciaResponse } from '../types'
+import { LoginCredentials, AuthResponse, Cuenta, Tarjeta, Movimiento, Transaccion, InstrumentoFinanciero, Cliente, TransferenciaData, TransferenciaResponse, User } from '../types'
 
 const API_BASE_URL = '/api/v0'
 
@@ -11,8 +11,10 @@ const api = axios.create({
 })
 
 // Interceptor para agregar token JWT a cada petición
+// Los tokens se guardan en sessionStorage (se borran al cerrar el navegador)
+// en vez de localStorage, para reducir el impacto de un posible XSS.
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('access_token')
+  const token = sessionStorage.getItem('access_token')
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
@@ -24,9 +26,12 @@ api.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem('access_token')
-      localStorage.removeItem('refresh_token')
-      window.location.href = '/login'
+      sessionStorage.removeItem('access_token')
+      sessionStorage.removeItem('refresh_token')
+      // No redirigir si ya estamos en la pantalla de login
+      if (!window.location.pathname.startsWith('/login')) {
+        window.location.href = '/login?expirado=1'
+      }
     }
     return Promise.reject(error)
   }
@@ -36,13 +41,13 @@ export const authService = {
   login: async (credentials: LoginCredentials): Promise<AuthResponse> => {
     const response = await api.post<AuthResponse>('/auth/login/', credentials)
     const { access, refresh } = response.data
-    localStorage.setItem('access_token', access)
-    localStorage.setItem('refresh_token', refresh)
+    sessionStorage.setItem('access_token', access)
+    sessionStorage.setItem('refresh_token', refresh)
     return response.data
   },
 
   logout: async (): Promise<void> => {
-    const refresh = localStorage.getItem('refresh_token')
+    const refresh = sessionStorage.getItem('refresh_token')
     if (refresh) {
       try {
         await api.post('/auth/logout/', { refresh })
@@ -50,12 +55,12 @@ export const authService = {
         // Ignorar errores al hacer logout
       }
     }
-    localStorage.removeItem('access_token')
-    localStorage.removeItem('refresh_token')
+    sessionStorage.removeItem('access_token')
+    sessionStorage.removeItem('refresh_token')
   },
 
-  getMe: async (): Promise<UserType> => {
-    const response = await api.get<UserType>('/auth/me/')
+  getMe: async (): Promise<User> => {
+    const response = await api.get<User>('/auth/me/')
     return response.data
   },
 }
@@ -66,8 +71,8 @@ export const cuentaService = {
     return response.data
   },
 
-  create: async (presupuesto: number): Promise<Cuenta> => {
-    const response = await api.post<Cuenta>('/cuentas/crear/', { presupuesto })
+  create: async (presupuesto?: number): Promise<Cuenta> => {
+    const response = await api.post<Cuenta>('/cuentas/', presupuesto ? { presupuesto } : {})
     return response.data
   },
 
@@ -77,8 +82,12 @@ export const cuentaService = {
   },
 
   update: async (id: number, data: Partial<Cuenta>): Promise<Cuenta> => {
-    const response = await api.patch<Cuenta>(`/cuentas/${id}/actualizar/`, data)
+    const response = await api.patch<Cuenta>(`/cuentas/${id}/`, data)
     return response.data
+  },
+
+  delete: async (id: number): Promise<void> => {
+    await api.delete(`/cuentas/${id}/`)
   },
 
   getSaldo: async (id: number): Promise<{ cuenta: number; saldo: number; moneda: string }> => {
@@ -98,8 +107,8 @@ export const tarjetaService = {
     return response.data
   },
 
-  create: async (data: { banco: number; tipo?: string; estado?: string; saldo?: number }): Promise<Tarjeta> => {
-    const response = await api.post<Tarjeta>('/tarjetas/crear/', data)
+  create: async (data: { banco: number; tipo?: string }): Promise<Tarjeta> => {
+    const response = await api.post<Tarjeta>('/tarjetas/', data)
     return response.data
   },
 
@@ -109,8 +118,12 @@ export const tarjetaService = {
   },
 
   update: async (id: number, data: Partial<Tarjeta>): Promise<Tarjeta> => {
-    const response = await api.patch<Tarjeta>(`/tarjetas/${id}/actualizar/`, data)
+    const response = await api.patch<Tarjeta>(`/tarjetas/${id}/`, data)
     return response.data
+  },
+
+  delete: async (id: number): Promise<void> => {
+    await api.delete(`/tarjetas/${id}/`)
   },
 
   bloquear: async (id: number): Promise<{ detail: string; estado: string }> => {
@@ -180,13 +193,3 @@ export const instrumentoService = {
 }
 
 export default api
-
-// Tipo auxiliar para User (reutilizar de types)
-export interface UserType {
-  id: number
-  username: string
-  email: string
-  first_name: string
-  last_name: string
-  is_staff: boolean
-}

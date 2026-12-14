@@ -117,9 +117,7 @@ El sistema estará disponible en: `http://127.0.0.1:8000/`
 ## Paso 8: Probar el panel de administración (Django templates)
 
 1. Ve a `http://127.0.0.1:8000/login`
-2. Inicia sesión con:
-   - **admin** / `beatpay123` (staff → panel de administración)
-   - **juan** / `beatpay123` (cliente → dashboard)
+2. Inicia sesión con tu superusuario (staff → panel de administración) o con un usuario cliente creado con `seed_usuarios` (cliente → dashboard)
 3. Como admin, navega por:
    - `/panel` → Resumen del sistema, emitir tarjeta, usuarios y tarjetas
    - `/panel/clientes` → CRUD de clientes
@@ -142,7 +140,7 @@ La API requiere autenticación JWT. Ejemplo con `curl` o Postman:
 # Usando curl (si lo tienes instalado) o Python:
 .\venv\Scripts\python.exe -c "
 import requests
-r = requests.post('http://127.0.0.1:8000/api/v0/auth/login/', json={'username':'admin','password':'beatpay123'})
+r = requests.post('http://127.0.0.1:8000/api/v0/auth/login/', json={'username':'tu-usuario','password':'tu-contraseña'})
 print(r.json())
 "
 ```
@@ -279,8 +277,8 @@ Antes de entregar, verifica lo siguiente:
 | Django inicia sin errores | `manage.py check` → sin errores |
 | Migraciones aplicadas | `manage.py makemigrations --check --dry-run` → No changes detected |
 | MySQL conectado | HeidiSQL o `dbshell` (si funciona) |
-| Login admin funciona | `http://127.0.0.1:8000/login` con `admin`/`beatpay123` |
-| Login cliente funciona | `http://127.0.0.1:8000/login` con `juan`/`beatpay123` |
+| Login admin funciona | `http://127.0.0.1:8000/login` con tu superusuario |
+| Login cliente funciona | `http://127.0.0.1:8000/login` con un usuario creado por `seed_usuarios` |
 | API REST responde | `GET /api/v0/auth/login/` con credenciales válidas |
 | Frontend React inicia | `http://localhost:5173` después de `npm run dev` |
 | Pruebas pasan | `manage.py test core` → OK |

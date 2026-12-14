@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+﻿import React, { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { cuentaService, tarjetaService, movimientoService } from '../services/api'
 import { Cuenta, Tarjeta, Movimiento } from '../types'
@@ -51,7 +51,7 @@ export const Dashboard: React.FC = () => {
         <div className="flex items-center gap-2">
           <span className="flex items-center gap-1 px-2 py-1 bg-gray-100 rounded text-sm text-gray-600">
             {user?.first_name} {user?.last_name}
-          </div>
+          </span>
         </div>
       </div>
 
@@ -125,7 +125,7 @@ export const Dashboard: React.FC = () => {
             <table className="w-full text-left">
               <thead>
                 <tr className="text-xs text-gray-500 border-b border-gray-200">
-                  <th className="px-4 py-3">Número</th>
+                  <th className="px-4 py-3">NÃºmero</th>
                   <th className="px-4 py-3">Tipo</th>
                   <th className="px-4 py-3 text-right">Saldo</th>
                   <th className="px-4 py-3">Estado</th>
@@ -173,7 +173,7 @@ export const Dashboard: React.FC = () => {
               <thead>
                 <tr className="text-xs text-gray-500 border-b border-gray-200">
                   <th className="px-4 py-3">Fecha</th>
-                  <th className="px-4 py-3">Descripción</th>
+                  <th className="px-4 py-3">DescripciÃ³n</th>
                   <th className="px-4 py-3 text-right">Monto</th>
                   <th className="px-4 py-3">Estado</th>
                 </tr>
@@ -218,3 +218,50 @@ export const Dashboard: React.FC = () => {
     </div>
   )
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

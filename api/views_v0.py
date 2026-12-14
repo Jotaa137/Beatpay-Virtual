@@ -7,16 +7,14 @@ de BeatPay Virtual (sistema Tarjeta).
 Todos los endpoints requieren autenticación JWT salvo el login.
 """
 from django.db import transaction
-from django.db.models import Q, Sum
+from django.db.models import Q
 from django.utils import timezone
-from django.contrib.auth import authenticate
 
 from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework_simplejwt.tokens import RefreshToken
-from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from rest_framework_simplejwt.exceptions import TokenError
 
 from core.models import (
@@ -34,9 +32,7 @@ from api.serializers import (
     LoginSerializer,
     UsuarioSerializer,
     CuentaSerializer,
-    CuentaResumenSerializer,
     TarjetaSerializer,
-    TarjetaResumenSerializer,
     MovimientoSerializer,
     TransaccionSerializer,
     TransferenciaSerializer,
@@ -44,7 +40,7 @@ from api.serializers import (
     InstrumentoFinancieroSerializer,
     ClienteSerializer,
 )
-from api.permissions import EsUsuarioPropio, EsStaffOCuentaPropia
+from api.permissions import EsStaffOCuentaPropia
 
 
 # =============================================================================
@@ -53,12 +49,11 @@ from api.permissions import EsUsuarioPropio, EsStaffOCuentaPropia
 
 def _log_auditoria(usuario, accion, detalle='', endpoint='', metodo=''):
     """Registra una acción en la tabla de auditoría."""
+    detalle_completo = f'{metodo} {endpoint} {detalle}'[:255] if detalle else f'{metodo} {endpoint}'[:255]
     Auditoria.objects.create(
         usuario=usuario.username if usuario else 'sistema',
         accion=accion,
-        detalle=detalle[:255],
-        endpoint=endpoint,
-        metodo_http=metodo,
+        detalle=detalle_completo,
     )
 
 
@@ -97,6 +92,12 @@ class LoginView(APIView):
                 'refresh': str(refresh),
                 'usuario': UsuarioSerializer(usuario).data,
             })
+        # Credenciales incorrectas → 401; datos mal formados → 400
+        if 'non_field_errors' in serializer.errors:
+            return Response(
+                {'detail': serializer.errors['non_field_errors'][0]},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -129,33 +130,13 @@ class UsuarioMeView(APIView):
 # =============================================================================
 
 class CuentaListView(APIView):
-    """Listar cuentas del usuario autenticado."""
+    """Listar (GET) o crear (POST) cuentas del usuario autenticado."""
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
         cuentas = Cuenta.objects.filter(user=request.user)
         serializer = CuentaSerializer(cuentas, many=True)
         return Response(serializer.data)
-
-
-class CuentaDetalleView(APIView):
-    """Consultar una cuenta específica."""
-    permission_classes = [IsAuthenticated, EsStaffOCuentaPropia]
-
-    def get(self, request, pk):
-        try:
-            cuenta = Cuenta.objects.get(pk=pk)
-        except Cuenta.DoesNotExist:
-            return Response({'detail': 'Cuenta no encontrada.'}, status=status.HTTP_404_NOT_FOUND)
-
-        self.check_object_permissions(request, cuenta)
-        serializer = CuentaSerializer(cuenta)
-        return Response(serializer.data)
-
-
-class CuentaCrearView(APIView):
-    """Crear una nueva cuenta para el usuario autenticado."""
-    permission_classes = [IsAuthenticated]
 
     def post(self, request):
         if Cuenta.objects.filter(user=request.user).exists():
@@ -168,24 +149,55 @@ class CuentaCrearView(APIView):
         return Response(CuentaSerializer(cuenta).data, status=status.HTTP_201_CREATED)
 
 
-class CuentaActualizarView(APIView):
-    """Actualizar campos permitidos de una cuenta."""
+class CuentaDetalleView(APIView):
+    """Consultar (GET), actualizar (PUT/PATCH) o eliminar (DELETE) una cuenta."""
     permission_classes = [IsAuthenticated, EsStaffOCuentaPropia]
 
-    def patch(self, request, pk):
+    def _obtener(self, pk):
         try:
-            cuenta = Cuenta.objects.get(pk=pk)
+            return Cuenta.objects.get(pk=pk)
         except Cuenta.DoesNotExist:
+            return None
+
+    def get(self, request, pk):
+        cuenta = self._obtener(pk)
+        if cuenta is None:
             return Response({'detail': 'Cuenta no encontrada.'}, status=status.HTTP_404_NOT_FOUND)
-
         self.check_object_permissions(request, cuenta)
+        return Response(CuentaSerializer(cuenta).data)
 
-        serializer = CuentaSerializer(cuenta, data=request.data, partial=True)
+    def put(self, request, pk):
+        return self._actualizar(request, pk, partial=False)
+
+    def patch(self, request, pk):
+        return self._actualizar(request, pk, partial=True)
+
+    def _actualizar(self, request, pk, partial):
+        cuenta = self._obtener(pk)
+        if cuenta is None:
+            return Response({'detail': 'Cuenta no encontrada.'}, status=status.HTTP_404_NOT_FOUND)
+        self.check_object_permissions(request, cuenta)
+        serializer = CuentaSerializer(cuenta, data=request.data, partial=partial)
         if serializer.is_valid():
             serializer.save()
-            _log_auditoria(request.user, 'actualizar_cuenta', f'Cuenta #{cuenta.id} actualizada', request.path, 'PATCH')
+            _log_auditoria(request.user, 'actualizar_cuenta', f'Cuenta #{cuenta.id} actualizada', request.path, request.method)
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def delete(self, request, pk):
+        cuenta = self._obtener(pk)
+        if cuenta is None:
+            return Response({'detail': 'Cuenta no encontrada.'}, status=status.HTTP_404_NOT_FOUND)
+        self.check_object_permissions(request, cuenta)
+        # No eliminar si tiene transacciones: se perdería el historial financiero
+        if cuenta.transacciones.exists():
+            return Response(
+                {'detail': 'La cuenta tiene transacciones registradas; no se puede eliminar.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        cuenta.delete()
+        _log_auditoria(request.user, 'eliminar_cuenta', f'Cuenta #{pk} eliminada', request.path, 'DELETE')
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class CuentaSaldoView(APIView):
@@ -256,7 +268,7 @@ class CuentaMovimientosView(APIView):
 # =============================================================================
 
 class TarjetaListView(APIView):
-    """Listar tarjetas del usuario autenticado."""
+    """Listar (GET) o crear (POST) tarjetas del usuario autenticado."""
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -266,31 +278,6 @@ class TarjetaListView(APIView):
         tarjetas = cliente.tarjetas.all()
         serializer = TarjetaSerializer(tarjetas, many=True)
         return Response(serializer.data)
-
-
-class TarjetaDetalleView(APIView):
-    """Consultar una tarjeta específica."""
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request, pk):
-        try:
-            tarjeta = Tarjeta.objects.get(pk=pk)
-        except Tarjeta.DoesNotExist:
-            return Response({'detail': 'Tarjeta no encontrada.'}, status=status.HTTP_404_NOT_FOUND)
-
-        cliente = _obtener_cliente_de_usuario(request.user)
-        if not cliente or tarjeta.cliente != cliente:
-            if not request.user.is_staff:
-                return Response({'detail': 'No tiene permiso para ver esta tarjeta.'},
-                                status=status.HTTP_403_FORBIDDEN)
-
-        serializer = TarjetaSerializer(tarjeta)
-        return Response(serializer.data)
-
-
-class TarjetaCrearView(APIView):
-    """Crear una nueva tarjeta para el cliente del usuario."""
-    permission_classes = [IsAuthenticated]
 
     def post(self, request):
         cliente = _obtener_cliente_de_usuario(request.user)
@@ -302,47 +289,92 @@ class TarjetaCrearView(APIView):
 
         banco_id = request.data.get('banco')
         tipo = request.data.get('tipo', 'Visa')
-        estado = request.data.get('estado', 'Activa')
-        saldo = request.data.get('saldo', 0)
 
         try:
             banco = Banco.objects.get(pk=banco_id)
         except (Banco.DoesNotExist, TypeError, ValueError):
             return Response({'detail': 'Banco no válido.'}, status=status.HTTP_400_BAD_REQUEST)
 
+        # Siempre crear con saldo=0, estado='Activa' y tipo válido
+        tipos_validos = [t[0] for t in Tarjeta.TIPOS]
+        if tipo not in tipos_validos:
+            return Response({'detail': 'Tipo de tarjeta inválido.'}, status=status.HTTP_400_BAD_REQUEST)
+
         tarjeta = Tarjeta.objects.create(
             cliente=cliente,
             banco=banco,
             tipo=tipo,
-            estado=estado,
-            saldo=saldo,
+            estado='Activa',
+            saldo=0,
         )
         _log_auditoria(request.user, 'crear_tarjeta', f'Tarjeta {tarjeta.numero} creada', request.path, 'POST')
         return Response(TarjetaSerializer(tarjeta).data, status=status.HTTP_201_CREATED)
 
 
-class TarjetaActualizarView(APIView):
-    """Actualizar información permitida de una tarjeta."""
+class TarjetaDetalleView(APIView):
+    """Consultar (GET), actualizar (PUT/PATCH) o eliminar/desactivar (DELETE) una tarjeta."""
     permission_classes = [IsAuthenticated]
 
-    def patch(self, request, pk):
+    def _obtener(self, pk):
         try:
-            tarjeta = Tarjeta.objects.get(pk=pk)
+            return Tarjeta.objects.get(pk=pk)
         except Tarjeta.DoesNotExist:
-            return Response({'detail': 'Tarjeta no encontrada.'}, status=status.HTTP_404_NOT_FOUND)
+            return None
 
+    def _tiene_permiso(self, request, tarjeta):
         cliente = _obtener_cliente_de_usuario(request.user)
-        if not cliente or tarjeta.cliente != cliente:
-            if not request.user.is_staff:
-                return Response({'detail': 'No tiene permiso para modificar esta tarjeta.'},
-                                status=status.HTTP_403_FORBIDDEN)
+        return request.user.is_staff or (cliente and tarjeta.cliente == cliente)
 
-        serializer = TarjetaSerializer(tarjeta, data=request.data, partial=True)
+    def get(self, request, pk):
+        tarjeta = self._obtener(pk)
+        if tarjeta is None:
+            return Response({'detail': 'Tarjeta no encontrada.'}, status=status.HTTP_404_NOT_FOUND)
+        if not self._tiene_permiso(request, tarjeta):
+            return Response({'detail': 'No tiene permiso para ver esta tarjeta.'},
+                            status=status.HTTP_403_FORBIDDEN)
+        return Response(TarjetaSerializer(tarjeta).data)
+
+    def put(self, request, pk):
+        return self._actualizar(request, pk, partial=False)
+
+    def patch(self, request, pk):
+        return self._actualizar(request, pk, partial=True)
+
+    def _actualizar(self, request, pk, partial):
+        tarjeta = self._obtener(pk)
+        if tarjeta is None:
+            return Response({'detail': 'Tarjeta no encontrada.'}, status=status.HTTP_404_NOT_FOUND)
+        if not self._tiene_permiso(request, tarjeta):
+            return Response({'detail': 'No tiene permiso para modificar esta tarjeta.'},
+                            status=status.HTTP_403_FORBIDDEN)
+        serializer = TarjetaSerializer(tarjeta, data=request.data, partial=partial)
         if serializer.is_valid():
             serializer.save()
-            _log_auditoria(request.user, 'actualizar_tarjeta', f'Tarjeta {tarjeta.numero} actualizada', request.path, 'PATCH')
+            _log_auditoria(request.user, 'actualizar_tarjeta', f'Tarjeta {tarjeta.numero} actualizada', request.path, request.method)
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def delete(self, request, pk):
+        tarjeta = self._obtener(pk)
+        if tarjeta is None:
+            return Response({'detail': 'Tarjeta no encontrada.'}, status=status.HTTP_404_NOT_FOUND)
+        if not self._tiene_permiso(request, tarjeta):
+            return Response({'detail': 'No tiene permiso para eliminar esta tarjeta.'},
+                            status=status.HTTP_403_FORBIDDEN)
+        # Si la tarjeta tiene movimientos, no se elimina: se desactiva
+        instrumento = getattr(tarjeta, 'instrumento', None)
+        if instrumento and (instrumento.movimientos_enviados.exists() or instrumento.movimientos_recibidos.exists()):
+            tarjeta.estado = 'Inactiva'
+            tarjeta.save(update_fields=['estado'])
+            _log_auditoria(request.user, 'desactivar_tarjeta', f'Tarjeta {tarjeta.numero} desactivada (tiene movimientos)', request.path, 'DELETE')
+            return Response(
+                {'detail': 'La tarjeta tiene movimientos; se desactivó en vez de eliminarse.', 'estado': tarjeta.estado},
+                status=status.HTTP_200_OK,
+            )
+        numero = tarjeta.numero
+        tarjeta.delete()
+        _log_auditoria(request.user, 'eliminar_tarjeta', f'Tarjeta {numero} eliminada', request.path, 'DELETE')
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class TarjetaBloquearView(APIView):
@@ -447,19 +479,6 @@ class MovimientoDetalleView(APIView):
         return Response(serializer.data)
 
 
-class MovimientoCrearView(APIView):
-    """Registrar un nuevo movimiento."""
-    permission_classes = [IsAuthenticated]
-
-    def post(self, request):
-        # Este endpoint es principalmente para uso interno del sistema
-        # Las transferencias entre cuentas se manejan a través del endpoint de transferencias
-        return Response(
-            {'detail': 'Use el endpoint de transferencias para crear movimientos.'},
-            status=status.HTTP_405_METHOD_NOT_ALLOWED,
-        )
-
-
 # =============================================================================
 # CRUD de Transacciones
 # =============================================================================
@@ -517,11 +536,16 @@ class TransferenciaCrearView(APIView):
         descripcion = serializer.validated_data.get('descripcion', '')
         referencia_externa = serializer.validated_data.get('referencia_externa', '')
 
-        # Validar que las cuentas existan
+        # Validar que las cuentas existan y pertenezcan al usuario autenticado
         try:
-            cuenta_origen = Cuenta.objects.select_for_update().get(pk=cuenta_origen_id)
+            cuenta_origen = Cuenta.objects.select_for_update().get(
+                pk=cuenta_origen_id, user=request.user
+            )
         except Cuenta.DoesNotExist:
-            return Response({'detail': 'Cuenta de origen no encontrada.'}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {'detail': 'Cuenta de origen no encontrada o no pertenece a este usuario.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
 
         try:
             cuenta_destino = Cuenta.objects.select_for_update().get(pk=cuenta_destino_id)

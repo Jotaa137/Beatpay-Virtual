@@ -5,6 +5,7 @@ Utilizada exclusivamente por el frontend React para trabajar con el backend
 de BeatPay Virtual (sistema Tarjeta).
 """
 from django.urls import path
+from rest_framework_simplejwt.views import TokenRefreshView
 
 from api.views_v0 import (
     LoginView,
@@ -12,14 +13,10 @@ from api.views_v0 import (
     UsuarioMeView,
     CuentaListView,
     CuentaDetalleView,
-    CuentaCrearView,
-    CuentaActualizarView,
     CuentaSaldoView,
     CuentaMovimientosView,
     TarjetaListView,
     TarjetaDetalleView,
-    TarjetaCrearView,
-    TarjetaActualizarView,
     TarjetaBloquearView,
     TarjetaActivarView,
     MovimientoListView,
@@ -36,22 +33,19 @@ from api.views_v0 import (
 urlpatterns = [
     # Autenticación JWT
     path('auth/login/', LoginView.as_view(), name='v0_login'),
-    path('auth/refresh/', LogoutView.as_view(), name='v0_logout'),
+    path('auth/refresh/', TokenRefreshView.as_view(), name='v0_refresh'),
+    path('auth/logout/', LogoutView.as_view(), name='v0_logout'),
     path('auth/me/', UsuarioMeView.as_view(), name='v0_me'),
 
     # Cuentas
     path('cuentas/', CuentaListView.as_view(), name='v0_cuenta_list'),
-    path('cuentas/crear/', CuentaCrearView.as_view(), name='v0_cuenta_crear'),
     path('cuentas/<int:pk>/', CuentaDetalleView.as_view(), name='v0_cuenta_detalle'),
-    path('cuentas/<int:pk>/actualizar/', CuentaActualizarView.as_view(), name='v0_cuenta_actualizar'),
     path('cuentas/<int:pk>/saldo/', CuentaSaldoView.as_view(), name='v0_cuenta_saldo'),
     path('cuentas/<int:pk>/movimientos/', CuentaMovimientosView.as_view(), name='v0_cuenta_movimientos'),
 
     # Tarjetas
     path('tarjetas/', TarjetaListView.as_view(), name='v0_tarjeta_list'),
-    path('tarjetas/crear/', TarjetaCrearView.as_view(), name='v0_tarjeta_crear'),
     path('tarjetas/<int:pk>/', TarjetaDetalleView.as_view(), name='v0_tarjeta_detalle'),
-    path('tarjetas/<int:pk>/actualizar/', TarjetaActualizarView.as_view(), name='v0_tarjeta_actualizar'),
     path('tarjetas/<int:pk>/bloquear/', TarjetaBloquearView.as_view(), name='v0_tarjeta_bloquear'),
     path('tarjetas/<int:pk>/activar/', TarjetaActivarView.as_view(), name='v0_tarjeta_activar'),
 

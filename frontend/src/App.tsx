@@ -10,15 +10,6 @@ import { Tarjetas } from './pages/Tarjetas'
 import { Movimientos } from './pages/Movimientos'
 import { Transferencias } from './pages/Transferencias'
 
-// Rutas públicas (no requieren autenticación)
-const PublicRoutes: React.FC = () => (
-  <Routes>
-    <Route path="/login" element={<Login />} />
-    <Route path="/" element={<Navigate to="/login" replace />} />
-    <Route path="*" element={<Navigate to="/login" replace />} />
-  </Routes>
-)
-
 // Rutas privadas (requieren autenticación)
 const PrivateRoutes: React.FC = () => {
   const { isAuthenticated } = useAuth()
@@ -29,6 +20,7 @@ const PrivateRoutes: React.FC = () => {
 
   return (
     <Routes>
+      <Route path="/" element={<Navigate to="/dashboard" replace />} />
       <Route path="/dashboard" element={<Dashboard />} />
       <Route path="/cuentas" element={<Cuentas />} />
       <Route path="/tarjetas" element={<Tarjetas />} />
@@ -46,9 +38,8 @@ export const App: React.FC = () => (
         <Sidebar />
         <div className="flex-1 overflow-y-auto bg-gray-50">
           <Routes>
-            <Route path="/" element={<Navigate to="/login" replace />} />
             <Route path="/login" element={<Login />} />
-            <Route path="/" element={<PrivateRoutes />} />
+            <Route path="/*" element={<PrivateRoutes />} />
           </Routes>
         </div>
       </div>

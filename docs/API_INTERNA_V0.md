@@ -21,8 +21,8 @@ Iniciar sesión y obtener tokens JWT.
 **Cuerpo de la solicitud:**
 ```json
 {
-  "username": "juan",
-  "password": "beatpay123"
+  "username": "tu-usuario",
+  "password": "tu-contraseña"
 }
 ```
 
@@ -39,6 +39,23 @@ Iniciar sesión y obtener tokens JWT.
     "last_name": "Perez",
     "is_staff": false
   }
+}
+```
+
+#### POST /api/v0/auth/refresh/
+Renovar el access token usando el refresh token.
+
+**Cuerpo de la solicitud:**
+```json
+{
+  "refresh": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9..."
+}
+```
+
+**Respuesta exitosa (200):**
+```json
+{
+  "access": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9..."
 }
 ```
 
@@ -94,7 +111,7 @@ Listar cuentas del usuario autenticado.
 ]
 ```
 
-#### POST /api/v0/cuentas/crear/
+#### POST /api/v0/cuentas/
 Crear una nueva cuenta para el usuario autenticado.
 
 **Respuesta exitosa (201):**
@@ -111,8 +128,11 @@ Crear una nueva cuenta para el usuario autenticado.
 #### GET /api/v0/cuentas/<id>/
 Detalle de una cuenta específica.
 
-#### PATCH /api/v0/cuentas/<id>/actualizar/
-Actualizar campos permitidos de una cuenta.
+#### PUT/PATCH /api/v0/cuentas/<id>/
+Actualizar campos permitidos de una cuenta (presupuesto y solicitud_cupo son de solo lectura en la API).
+
+#### DELETE /api/v0/cuentas/<id>/
+Eliminar una cuenta propia. Responde 400 si la cuenta tiene transacciones registradas (para no perder el historial).
 
 #### GET /api/v0/cuentas/<id>/saldo/
 Consultar el saldo de una cuenta (a través de su tarjeta).
@@ -136,21 +156,25 @@ Consultar movimientos de una cuenta. Soporta filtros `estado`, `fecha_desde`, `f
 #### GET /api/v0/tarjetas/
 Listar tarjetas del usuario autenticado.
 
-#### POST /api/v0/tarjetas/crear/
-Crear una nueva tarjeta.
+#### POST /api/v0/tarjetas/
+Crear una nueva tarjeta. El servidor siempre la crea con `saldo=0` y `estado="Activa"` (el cliente no puede fijar saldo ni estado).
 
 **Cuerpo de la solicitud:**
 ```json
 {
   "banco": 1,
-  "tipo": "Visa",
-  "estado": "Activa",
-  "saldo": 50000
+  "tipo": "Visa"
 }
 ```
 
-#### PATCH /api/v0/tarjetas/<id>/actualizar/
-Actualizar información de una tarjeta.
+#### GET /api/v0/tarjetas/<id>/
+Detalle de una tarjeta.
+
+#### PUT/PATCH /api/v0/tarjetas/<id>/
+Actualizar información permitida de una tarjeta (tipo, estado, fecha de vencimiento).
+
+#### DELETE /api/v0/tarjetas/<id>/
+Elimina la tarjeta si no tiene movimientos. Si tiene movimientos, la desactiva (`estado="Inactiva"`) y responde 200.
 
 #### POST /api/v0/tarjetas/<id>/bloquear/
 Bloquear una tarjeta (cambiar estado a "Bloqueada").
