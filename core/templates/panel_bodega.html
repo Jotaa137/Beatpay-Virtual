@@ -96,7 +96,7 @@
     </div>
     {% endif %}
 
-    {% if json_texto %}<pre class="bg-light p-3 small" style="max-height:320px;overflow:auto">{{ json_texto }}</pre>{% endif %}
+    {% if json_texto %}<pre style="background-color:#0b1120;color:#e2e8f0;border:1px solid #334155;padding:12px;border-radius:8px;;background-color:#0b1120 !important;color:#e2e8f0 !important;border:1px solid #334155 !important;border-radius:8px !important;padding:14px !important;" class="bg-light p-3 small" style="max-height:320px;overflow:auto">{{ json_texto }}</pre>{% endif %}
   </div>
 </div>
 {% endif %}
@@ -118,4 +118,15 @@
     </div>
   </div>
 </div>
+
+<style>
+  pre, code, .json-output, .json-box, .response-box, [id*='json'], [id*='resultado'] pre, .card pre {
+    background-color: #0b1120 !important;
+    color: #e2e8f0 !important;
+    border: 1px solid #334155 !important;
+    border-radius: 8px !important;
+    padding: 14px !important;
+    font-family: 'Consolas', 'Fira Code', monospace !important;
+  }
+</style>
 {% endblock %}
